@@ -9,7 +9,15 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>FanCurve</AssemblyName>
     <RootNamespace>FanCurve</RootNamespace>
+    <Version>1.0.0</Version>
+    <!-- The dashboard is embedded in the exe; don't emit web-host leftovers on publish. -->
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Remove="wwwroot\**" />
+  </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="System.Management" Version="11.0.1" />

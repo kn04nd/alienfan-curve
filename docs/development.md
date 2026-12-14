@@ -21,13 +21,31 @@ Single-file build that depends on the installed .NET runtime:
 dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
 ```
 
-Fully self-contained build (no .NET install needed, about 70 MB):
+Fully self-contained build (no .NET install needed, about 64 MB):
 
 ```powershell
 dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
 ```
 
 The dashboard is an embedded resource, so the published exe is the only file you need.
+
+## Releases (CI)
+
+`.github/workflows/build.yml` runs on every push to `main`, on pull requests and on tags:
+
+| Trigger | What happens |
+|---|---|
+| Push / PR | Builds the self-contained single-file exe (version `0.0.0-ci.<run>`) and uploads it as a workflow artifact |
+| Tag `v*` (e.g. `v1.2.0`) | Same build with the tag's version, then creates a GitHub Release with `FanCurve.exe` and `FanCurve.exe.sha256` attached |
+
+To cut a release:
+
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+The release notes combine a fixed "how to download and run" section with GitHub's auto-generated changelog. The exe is built with `EnableCompressionInSingleFile` and `DebugType=none` (about 64 MB).
 
 ## The rebuild loop
 

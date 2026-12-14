@@ -1,5 +1,9 @@
 # FanCurve
 
+[![Build](https://github.com/kn04nd/alienfan-curve/actions/workflows/build.yml/badge.svg)](https://github.com/kn04nd/alienfan-curve/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/kn04nd/alienfan-curve)](https://github.com/kn04nd/alienfan-curve/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Custom fan curves for Alienware laptops. No Alienware Command Center required.**
 
 FanCurve talks directly to the BIOS thermal interface that AWCC uses under the hood. It lets you draw your own temperature → fan speed curve for the CPU and GPU fans, from a clean local web dashboard.
@@ -46,25 +50,27 @@ The full protocol, with sources, is in [docs/awcc-protocol.md](docs/awcc-protoco
 
 ## Install
 
-### Requirements
+### Download (recommended)
 
-- Windows 10 or 11 (x64)
-- An Alienware laptop with the AWCC WMI interface
-- [.NET 11 Desktop Runtime](https://dotnet.microsoft.com/download), unless you use a self-contained build
-- Administrator rights (the BIOS interface refuses non-admin callers)
+1. Download **`FanCurve.exe`** from the [latest release](https://github.com/kn04nd/alienfan-curve/releases/latest). It is a single self-contained file: no installer, and no .NET install needed.
+2. Close Alienware Command Center / Alienware Control Center, and any other fan tool such as alienfan-tools. They write the same BIOS registers, and two controllers will fight each other.
+3. Run `FanCurve.exe` and approve the UAC prompt. The dashboard opens at <http://127.0.0.1:5577>.
+4. Optional: turn on **Start with Windows** under *Advanced settings*, so it starts silently in the tray at every logon.
+
+> The exe is not code-signed, so Windows SmartScreen may show "Windows protected your PC" on first run. Click **More info → Run anyway**. Each release also ships a `FanCurve.exe.sha256` you can compare against `(Get-FileHash FanCurve.exe).Hash`.
+
+Requirements: Windows 10 or 11 (x64), an Alienware laptop with the AWCC WMI interface, and administrator rights (the BIOS interface refuses non-admin callers).
 
 ### Build from source
+
+Needs the [.NET 11 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
 git clone https://github.com/kn04nd/alienfan-curve.git
 cd alienfan-curve
-dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+dotnet publish -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -o publish
 .\publish\FanCurve.exe
 ```
-
-Approve the UAC prompt, and the dashboard opens at <http://127.0.0.1:5577>.
-
-> **Close Alienware Command Center / Alienware Control Center (and other fan tools such as alienfan-tools) first.** They write the same BIOS registers, and two controllers will fight each other.
 
 ## Usage
 
