@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FanCurve</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f3f3f1;
+  --surface-1: #fcfcfb;
+  --surface-2: #efeeeb;
+  --border: #dedcd6;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted: #7a7974;
+  --grid: #e6e5e0;
+  --accent: #2a78d6;
+  --accent-ink: #ffffff;
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --warning: #b87800;
+  --critical: #d03c3b;
+  --shadow: 0 1px 2px rgba(0,0,0,.06);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #111110;
+    --surface-1: #1a1a19;
+    --surface-2: #242423;
+    --border: #2f2f2d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted: #8c8b83;
+    --grid: #2a2a28;
+    --accent: #3987e5;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --warning: #c98500;
+    --critical: #e66767;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #111110;
+  --surface-1: #1a1a19;
+  --surface-2: #242423;
+  --border: #2f2f2d;
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted: #8c8b83;
+  --grid: #2a2a28;
+  --accent: #3987e5;
+  --series-1: #3987e5;
+  --series-2: #d95926;
+  --warning: #c98500;
+  --critical: #e66767;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--text-primary);
+  font: 14px/1.45 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+.wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
+header h1 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -.01em; }
+header .sub { color: var(--text-muted); font-size: 13px; }
+header .spacer { flex: 1; }
+.pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+  background: var(--surface-2); color: var(--text-secondary); font-size: 12.5px; white-space: nowrap;
+}
+.pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+.pill.ok .dot { background: #1baf7a; }
+.pill.alert { background: var(--critical); color: #fff; }
+.pill.alert .dot { background: #fff; }
+.card {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
+  padding: 16px; box-shadow: var(--shadow);
+}
+.card h2 { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 0 0 12px; text-transform: uppercase; letter-spacing: .04em; }
+.grid { display: grid; gap: 12px; }
+.live { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 12px; }
+.stat .label { color: var(--text-secondary); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+.swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.stat .value { font-size: 34px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 6px 0 4px; }
+.stat .value small { font-size: 15px; font-weight: 500; color: var(--text-secondary); margin-left: 3px; }
+.stat .meta { color: var(--text-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.meter { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; margin: 8px 0 6px; }
+.meter > div { height: 100%; border-radius: 3px; background: var(--accent); transition: width .4s ease; }
+.hot { color: var(--warning); }
+.crit { color: var(--critical); }
+
+.segmented { display: inline-flex; background: var(--surface-2); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.segmented button {
+  border: 0; background: transparent; color: var(--text-secondary); font: inherit; font-weight: 550;
+  padding: 7px 14px; border-radius: 8px; cursor: pointer;
+}
+.segmented button[aria-pressed="true"] { background: var(--surface-1); color: var(--text-primary); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.row + .row { margin-top: 12px; }
+label.inline { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); }
+select, input[type=text], input[type=number] {
+  font: inherit; color: var(--text-primary); background: var(--surface-2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 6px 10px; min-height: 34px;
+}
+input[type=number] { width: 84px; }
+button.btn {
+  font: inherit; font-weight: 550; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+  border-radius: 8px; padding: 6px 12px; min-height: 34px; cursor: pointer;
+}
+button.btn:hover { border-color: var(--text-muted); }
+button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.btn.danger:hover { border-color: var(--critical); color: var(--critical); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 14px 0 12px; }
+.tabs button {
+  border: 0; background: none; font: inherit; font-weight: 550; color: var(--text-secondary); padding: 8px 12px; cursor: pointer;
+  border-bottom: 2px solid transparent; margin-bottom: -1px; display: inline-flex; align-items: center; gap: 8px;
+}
+.tabs button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--accent); }
+.editor { position: relative; user-select: none; touch-action: none; }
+.editor svg { display: block; width: 100%; height: 360px; }
+.hint { color: var(--text-muted); font-size: 12.5px; margin-top: 8px; }
+.tip {
+  position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border); color: var(--text-primary);
+  border-radius: 8px; padding: 6px 9px; font-size: 12.5px; font-variant-numeric: tabular-nums; box-shadow: 0 4px 14px rgba(0,0,0,.18);
+  white-space: nowrap; display: none; z-index: 2;
+}
+.tip .k { color: var(--text-secondary); }
+.panel { margin-top: 12px; }
+.hidden { display: none !important; }
+.slider-row { display: grid; grid-template-columns: 150px 1fr 56px; gap: 12px; align-items: center; }
+.slider-row + .slider-row { margin-top: 14px; }
+.slider-row output { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.profiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.profiles button { text-align: left; padding: 12px; min-height: 52px; }
+.profiles button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.charts { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 12px; }
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 190px; }
+.legend { display: flex; gap: 14px; color: var(--text-secondary); font-size: 12.5px; margin-bottom: 6px; flex-wrap: wrap; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+details.card { margin-top: 12px; }
+details summary { cursor: pointer; font-weight: 600; color: var(--text-secondary); }
+.settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px 20px; margin-top: 14px; }
+.settings label { display: flex; flex-direction: column; gap: 4px; color: var(--text-secondary); font-size: 13px; }
+.settings label .desc { color: var(--text-muted); font-size: 12px; }
+.note { color: var(--text-muted); font-size: 12.5px; margin-top: 10px; }
+.save-state { color: var(--text-muted); font-size: 12.5px; min-width: 70px; }
+.error { color: var(--critical); }
+svg text { fill: var(--text-muted); font-size: 11px; font-family: inherit; font-variant-numeric: tabular-nums; }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.curve-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; }
+.ghost-line { fill: none; stroke: var(--text-muted); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .7; }
+.pt { stroke: var(--surface-1); stroke-width: 2; cursor: grab; }
+.pt-hit { fill: transparent; cursor: grab; }
+.pt-hit:hover + .pt, .pt.active { r: 9; }
+.marker-line { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; }
+.marker-dot { fill: var(--text-primary); stroke: var(--surface-1); stroke-width: 2; }
+@media (max-width: 640px) {
+  .slider-row { grid-template-columns: 1fr 56px; }
+  .slider-row > span { grid-column: 1 / -1; }
+  .editor svg { height: 300px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>FanCurve</h1>
+    <span class="sub" id="model">Alienware</span>
+    <span class="spacer"></span>
+    <span class="pill" id="profilePill"><span class="dot"></span><span>—</span></span>
+    <span class="pill hidden" id="failsafePill"><span class="dot"></span>Failsafe: 100%</span>
+    <span class="pill" id="connPill"><span class="dot"></span><span>connecting…</span></span>
+  </header>
+
+  <section class="grid live" id="live" aria-live="polite"></section>
+
+  <section class="card">
+    <div class="row">
+      <div class="segmented" role="group" aria-label="Mode">
+        <button data-mode="curve">Curve</button>
+        <button data-mode="manual">Fixed</button>
+        <button data-mode="bios">BIOS profile</button>
+      </div>
+      <span class="spacer" style="flex:1"></span>
+      <span class="save-state" id="saveState"></span>
+    </div>
+
+    <div id="curvePanel" class="panel">
+      <div class="row">
+        <label class="inline">Preset
+          <select id="presetSelect"></select>
+        </label>
+        <input type="text" id="presetName" placeholder="preset name" maxlength="40" style="width:170px">
+        <button class="btn" id="presetDup">Save as new</button>
+        <button class="btn" id="presetRename">Rename</button>
+        <button class="btn danger" id="presetDelete">Delete</button>
+      </div>
+      <div class="tabs" role="tablist" id="fanTabs"></div>
+      <div class="row">
+        <label class="inline">Temperature source
+          <select id="sourceSelect"></select>
+        </label>
+        <label class="inline"><input type="checkbox" id="linkFans"> Same curve for both fans</label>
+      </div>
+      <div class="editor" id="editor">
+        <svg id="curveSvg" aria-label="Curve editor"></svg>
+        <div class="tip" id="curveTip"></div>
+      </div>
+      <div class="hint">Drag points to edit · double-click the chart to add a point · right-click a point to remove it · the dashed line is the other fan’s curve</div>
+    </div>
+
+    <div id="manualPanel" class="panel hidden">
+      <div id="sliders"></div>
+      <div class="row" style="margin-top:14px">
+        <label class="inline"><input type="checkbox" id="linkManual" checked> Move both together</label>
+      </div>
+      <p class="note">Fixed speed, ignores temperature. The failsafe still forces 100% if any sensor crosses the safety limit.</p>
+    </div>
+
+    <div id="biosPanel" class="panel hidden">
+      <div class="profiles" id="profiles"></div>
+      <p class="note">Hands control back to the BIOS using one of the factory Alienware profiles. The app only monitors.</p>
+    </div>
+  </section>
+
+  <section class="grid charts">
+    <div class="card chart" id="tempChart">
+      <h2>Temperature · °C</h2>
+      <div class="legend"></div>
+      <svg></svg>
+      <div class="tip"></div>
+    </div>
+    <div class="card chart" id="rpmChart">
+      <h2>Fans · RPM</h2>
+      <div class="legend"></div>
+      <svg></svg>
+      <div class="tip"></div>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>Advanced settings</summary>
+    <div class="settings">
+      <label>Hysteresis (°C)
+        <input type="number" step="0.5" min="0" max="20" data-ctl="hysteresis">
+        <span class="desc">How far the temperature must drop before a fan slows down. Stops the fans from hunting.</span>
+      </label>
+      <label>Ramp up (% per second)
+        <input type="number" step="1" min="1" max="100" data-ctl="rampUpPerSec">
+        <span class="desc">How fast fans speed up when things heat up.</span>
+      </label>
+      <label>Ramp down (% per second)
+        <input type="number" step="0.5" min="0.5" max="100" data-ctl="rampDownPerSec">
+        <span class="desc">How fast fans slow down when things cool off. Low values make the change gentle.</span>
+      </label>
+      <label>Temperature smoothing
+        <input type="number" step="0.05" min="0.05" max="1" data-ctl="smoothing">
+        <span class="desc">1 uses the raw reading; lower values filter out short spikes.</span>
+      </label>
+      <label>Poll interval (ms)
+        <input type="number" step="100" min="500" max="5000" data-ctl="pollMs">
+      </label>
+      <label>Safety limit (°C)
+        <input type="number" step="1" min="70" max="105" data-ctl="failsafeTemp">
+        <span class="desc">At or above this, fans go to 100% regardless of the curve.</span>
+      </label>
+      <label>Profile on exit
+        <select data-ctl="exitProfile" id="exitProfile"></select>
+        <span class="desc">BIOS profile restored when you quit FanCurve.</span>
+      </label>
+      <label>Start with Windows
+        <span class="row"><input type="checkbox" id="autostart"> <span class="desc" id="autostartState"></span></span>
+        <span class="desc">Starts hidden in the tray at logon, without a UAC prompt.</span>
+      </label>
+    </div>
+    <p class="note">0% means boost 0: the fan follows the BIOS base curve of the Custom profile, which is quite low. 100% is boost 255, full speed (~6900 RPM on the m15 R3).</p>
+  </details>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const SERIES = ['var(--series-1)', 'var(--series-2)', 'var(--text-secondary)', 'var(--text-muted)'];
+const T_MIN = 20, T_MAX = 100;
+
+let info = null, config = null, state = null;
+let history = [];
+let selectedFan = null;
+let dragging = null;
+let saveTimer = null;
+let dirtyWhileDragging = false;
+
+const api = (path, opts = {}) => fetch(path, {
+  headers: { 'Content-Type': 'application/json' }, ...opts,
+}).then(r => { if (!r.ok) throw new Error(r.status); return r.status === 204 ? null : r.json(); });
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const fanColor = id => SERIES[Math.max(0, info.fans.findIndex(f => f.id === id))] ?? SERIES[0];
+const sensorColor = id => SERIES[Math.max(0, info.sensors.findIndex(s => s.id === id))] ?? SERIES[0];
+const activePreset = () => config.presets.find(p => p.name === config.activePreset);
+const fanCurve = id => activePreset().fans.find(f => f.fanId === id);
+const sourceLabel = src => {
+  if (src === 'avg') return 'Average ' + info.sensors.map(s => s.name).join('+');
+  if (src === 'max') return 'Hottest (' + info.sensors.map(s => s.name).join(' or ') + ')';
+  const s = info.sensors.find(s => 'sensor:' + s.id === src);
+  return s ? s.name + ' only' : src;
+};
+const tempClass = t => t >= 90 ? 'crit' : t >= 80 ? 'hot' : '';
+
+// ---------- persistence ----------
+function scheduleSave(delay = 250) {
+  $('#saveState').textContent = 'saving…';
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(save, delay);
+}
+async function save() {
+  if (dragging) { dirtyWhileDragging = true; return; }
+  try {
+    const next = await api('/api/config', { method: 'PUT', body: JSON.stringify(config) });
+    if (!dragging) { config = next; renderControls(); }
+    $('#saveState').textContent = 'saved';
+    $('#saveState').classList.remove('error');
+  } catch (e) {
+    $('#saveState').textContent = 'save failed';
+    $('#saveState').classList.add('error');
+  }
+}
+
+// ---------- live cards ----------
+function renderLive() {
+  if (!state) return;
+  const html = [];
+  for (const s of state.sensors) {
+    html.push(`<div class="card stat">
+      <div class="label"><span class="swatch" style="background:${sensorColor(s.id)}"></span>${esc(s.name)} temperature</div>
+      <div class="value ${tempClass(s.temp)}">${s.temp ?? '—'}<small>°C</small></div>
+      <div class="meta">smoothed ${s.smoothed ?? '—'} °C</div>
+    </div>`);
+  }
+  for (const f of state.fans) {
+    const pct = Math.round(f.output);
+    let meta;
+    if (state.mode === 'curve') meta = `${sourceLabel(f.source)}: ${f.inputTemp ?? '—'} °C`;
+    else if (state.mode === 'manual') meta = 'fixed speed';
+    else meta = 'BIOS controlled';
+    html.push(`<div class="card stat">
+      <div class="label"><span class="swatch" style="background:${fanColor(f.id)}"></span>${esc(f.name)}</div>
+      <div class="value">${f.rpm ?? '—'}<small>RPM</small></div>
+      ${state.mode === 'bios' ? '' : `<div class="meter" role="meter" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><div style="width:${pct}%"></div></div>`}
+      <div class="meta">${state.mode === 'bios' ? '' : `${pct}% · boost ${f.boost ?? '—'}/255 · `}${esc(meta)}</div>
+    </div>`);
+  }
+  $('#live').innerHTML = html.join('');
+
+  const pp = $('#profilePill');
+  pp.className = 'pill' + (state.mode === 'bios' ? '' : ' ok');
+  pp.lastElementChild.textContent = state.mode === 'curve' ? `Curve: ${state.activePreset}`
+    : state.mode === 'manual' ? 'Fixed speed' : (state.profileName ?? '—');
+  $('#failsafePill').classList.toggle('hidden', !state.failsafe);
+  $('#failsafePill').classList.toggle('alert', state.failsafe);
+  const cp = $('#connPill');
+  cp.className = 'pill ' + (state.error ? 'alert' : 'ok');
+  cp.lastElementChild.textContent = state.error ? 'error: ' + state.error : 'live';
+}
+
+// ---------- controls ----------
+function renderControls() {
+  document.querySelectorAll('.segmented button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === config.mode));
+  $('#curvePanel').classList.toggle('hidden', config.mode !== 'curve');
+  $('#manualPanel').classList.toggle('hidden', config.mode !== 'manual');
+  $('#biosPanel').classList.toggle('hidden', config.mode !== 'bios');
+
+  $('#presetSelect').innerHTML = config.presets.map(p =>
+    `<option ${p.name === config.activePreset ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  $('#presetDelete').disabled = config.presets.length < 2;
+
+  if (selectedFan == null || !info.fans.some(f => f.id === selectedFan)) selectedFan = info.fans[0].id;
+  $('#fanTabs').innerHTML = info.fans.map(f =>
+    `<button role="tab" aria-selected="${f.id === selectedFan}" data-fan="${f.id}">
+       <span class="swatch" style="background:${fanColor(f.id)}"></span>${esc(f.name)}</button>`).join('');
+
+  const sources = ['avg', 'max', ...info.sensors.map(s => 'sensor:' + s.id)];
+  const cur = fanCurve(selectedFan);
+  $('#sourceSelect').innerHTML = sources.map(s =>
+    `<option value="${s}" ${s === cur.source ? 'selected' : ''}>${esc(sourceLabel(s))}</option>`).join('');
+  const allSame = activePreset().fans.every(f => JSON.stringify(f.points) === JSON.stringify(cur.points) && f.source === cur.source);
+  if (!$('#linkFans').dataset.touched) $('#linkFans').checked = allSame;
+
+  $('#sliders').innerHTML = info.fans.map(f => {
+    const v = Math.round(config.manual[String(f.id)] ?? 0);
+    return `<div class="slider-row">
+      <span class="row" style="gap:8px"><span class="swatch" style="background:${fanColor(f.id)}"></span>${esc(f.name)}</span>
+      <input type="range" min="0" max="100" step="1" value="${v}" data-manual="${f.id}" aria-label="${esc(f.name)}">
+      <output>${v}%</output></div>`;
+  }).join('');
+
+  $('#profiles').innerHTML = info.profiles.map(p =>
+    `<button class="btn" data-profile="${p.id}" aria-pressed="${config.mode === 'bios' && config.biosProfile === p.id}">${esc(p.name)}</button>`).join('');
+  $('#exitProfile').innerHTML = info.profiles.map(p =>
+    `<option value="${p.id}" ${config.control.exitProfile === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  document.querySelectorAll('[data-ctl]').forEach(el => {
+    if (el.tagName !== 'SELECT' && document.activeElement !== el) el.value = config.control[el.dataset.ctl];
+  });
+
+  renderCurve();
+}
+
+document.querySelector('.segmented').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  config.mode = b.dataset.mode;
+  renderControls(); scheduleSave(0);
+});
+$('#presetSelect').addEventListener('change', e => {
+  config.activePreset = e.target.value;
+  $('#linkFans').dataset.touched = '';
+  renderControls(); scheduleSave(0);
+});
+function uniqueName(base) {
+  let name = base, i = 2;
+  while (config.presets.some(p => p.name === name)) name = `${base} ${i++}`;
+  return name;
+}
+$('#presetDup').addEventListener('click', () => {
+  const name = uniqueName($('#presetName').value.trim() || activePreset().name + ' (copy)');
+  config.presets.push({ ...structuredClone(activePreset()), name });
+  config.activePreset = name;
+  $('#presetName').value = '';
+  renderControls(); scheduleSave(0);
+});
+$('#presetRename').addEventListener('click', () => {
+  const raw = $('#presetName').value.trim(); if (!raw || raw === config.activePreset) return;
+  const name = uniqueName(raw);
+  activePreset().name = name; config.activePreset = name;
+  $('#presetName').value = '';
+  renderControls(); scheduleSave(0);
+});
+$('#presetDelete').addEventListener('click', () => {
+  if (config.presets.length < 2) return;
+  config.presets = config.presets.filter(p => p.name !== config.activePreset);
+  config.activePreset = config.presets[0].name;
+  renderControls(); scheduleSave(0);
+});
+$('#fanTabs').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  selectedFan = Number(b.dataset.fan);
+  renderControls();
+});
+$('#sourceSelect').addEventListener('change', e => {
+  for (const f of editTargets()) f.source = e.target.value;
+  renderControls(); scheduleSave();
+});
+$('#linkFans').addEventListener('change', e => {
+  e.target.dataset.touched = '1';
+  if (e.target.checked) syncLinked();
+  renderControls(); scheduleSave();
+});
+$('#sliders').addEventListener('input', e => {
+  const id = e.target.dataset.manual; if (!id) return;
+  const v = Number(e.target.value);
+  const ids = $('#linkManual').checked ? info.fans.map(f => String(f.id)) : [id];
+  for (const k of ids) config.manual[k] = v;
+  document.querySelectorAll('[data-manual]').forEach(r => {
+    if (ids.includes(r.dataset.manual)) { r.value = v; r.nextElementSibling.textContent = v + '%'; }
+  });
+  scheduleSave(200);
+});
+$('#profiles').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  config.mode = 'bios'; config.biosProfile = Number(b.dataset.profile);
+  renderControls(); scheduleSave(0);
+});
+document.querySelectorAll('[data-ctl]').forEach(el => el.addEventListener('change', () => {
+  const v = Number(el.value); if (Number.isNaN(v)) return;
+  config.control[el.dataset.ctl] = v;
+  scheduleSave(0);
+}));
+$('#autostart').addEventListener('change', async e => {
+  $('#autostartState').textContent = '…';
+  try {
+    const r = await api('/api/autostart', { method: 'PUT', body: JSON.stringify({ enabled: e.target.checked }) });
+    e.target.checked = r.enabled; $('#autostartState').textContent = r.enabled ? 'enabled' : 'disabled';
+  } catch { $('#autostartState').textContent = 'failed'; }
+});
+
+// ---------- curve editor ----------
+const svgNS = 'http://www.w3.org/2000/svg';
+const M = { l: 44, r: 16, t: 14, b: 30 };
+function editorGeom() {
+  const svg = $('#curveSvg');
+  const w = svg.clientWidth || 800, h = svg.clientHeight || 360;
+  return {
+    w, h,
+    x: t => M.l + (t - T_MIN) / (T_MAX - T_MIN) * (w - M.l - M.r),
+    y: p => M.t + (1 - p / 100) * (h - M.t - M.b),
+    t: px => T_MIN + (px - M.l) / (w - M.l - M.r) * (T_MAX - T_MIN),
+    p: py => (1 - (py - M.t) / (h - M.t - M.b)) * 100,
+  };
+}
+function editTargets() {
+  const pre = activePreset();
+  return $('#linkFans').checked ? pre.fans : [fanCurve(selectedFan)];
+}
+function syncLinked() {
+  const src = fanCurve(selectedFan);
+  for (const f of activePreset().fans) {
+    if (f === src) continue;
+    f.points = structuredClone(src.points); f.source = src.source;
+  }
+}
+function evalCurve(pts, t) {
+  if (t <= pts[0].t) return pts[0].p;
+  for (let i = 1; i < pts.length; i++) {
+    if (t <= pts[i].t) { const a = pts[i - 1], b = pts[i]; return a.p + (b.p - a.p) * (t - a.t) / (b.t - a.t); }
+  }
+  return pts.at(-1).p;
+}
+function renderCurve() {
+  if (!config || config.mode !== 'curve') return;
+  const svg = $('#curveSvg');
+  const g = editorGeom();
+  const curve = fanCurve(selectedFan);
+  const color = fanColor(selectedFan);
+  const parts = [];
+  for (let t = T_MIN; t <= T_MAX; t += 10) {
+    parts.push(`<line class="gridline" x1="${g.x(t)}" x2="${g.x(t)}" y1="${M.t}" y2="${g.h - M.b}"/>`);
+    parts.push(`<text x="${g.x(t)}" y="${g.h - M.b + 18}" text-anchor="middle">${t}°</text>`);
+  }
+  for (let p = 0; p <= 100; p += 20) {
+    parts.push(`<line class="gridline" x1="${M.l}" x2="${g.w - M.r}" y1="${g.y(p)}" y2="${g.y(p)}"/>`);
+    parts.push(`<text x="${M.l - 8}" y="${g.y(p) + 4}" text-anchor="end">${p}%</text>`);
+  }
+  const path = pts => {
+    const xs = [`M${M.l},${g.y(pts[0].p)}`];
+    for (const pt of pts) xs.push(`L${g.x(pt.t)},${g.y(pt.p)}`);
+    xs.push(`L${g.w - M.r},${g.y(pts.at(-1).p)}`);
+    return xs.join(' ');
+  };
+  if (!$('#linkFans').checked) {
+    for (const other of activePreset().fans) {
+      if (other.fanId !== selectedFan) parts.push(`<path class="ghost-line" d="${path(other.points)}"/>`);
+    }
+  }
+  const line = path(curve.points);
+  parts.push(`<path d="${line} L${g.w - M.r},${g.y(0)} L${M.l},${g.y(0)} Z" fill="${color}" opacity=".1"/>`);
+  parts.push(`<path class="curve-line" d="${line}" stroke="${color}"/>`);
+
+  // live marker: where this fan is right now
+  const fs = state?.mode === 'curve' && state.fans.find(f => f.id === selectedFan);
+  if (fs && fs.inputTemp != null) {
+    const t = Math.min(T_MAX, Math.max(T_MIN, fs.inputTemp));
+    parts.push(`<line class="marker-line" x1="${g.x(t)}" x2="${g.x(t)}" y1="${M.t}" y2="${g.h - M.b}"/>`);
+    parts.push(`<circle class="marker-dot" cx="${g.x(t)}" cy="${g.y(fs.output)}" r="6"/>`);
+    parts.push(`<text x="${g.x(t) + 8}" y="${M.t + 12}" style="fill:var(--text-secondary)">now ${fs.inputTemp}° → ${Math.round(fs.output)}%</text>`);
+  }
+  curve.points.forEach((pt, i) => {
+    parts.push(`<circle class="pt-hit" data-i="${i}" cx="${g.x(pt.t)}" cy="${g.y(pt.p)}" r="16"/>`);
+    parts.push(`<circle class="pt ${dragging?.i === i ? 'active' : ''}" cx="${g.x(pt.t)}" cy="${g.y(pt.p)}" r="7" fill="${color}" pointer-events="none"/>`);
+  });
+  svg.innerHTML = parts.join('');
+}
+function showCurveTip(pt, g) {
+  const tip = $('#curveTip');
+  tip.innerHTML = `<span class="k">Temp</span> ${pt.t}°C &nbsp; <span class="k">Fan</span> ${pt.p}%`;
+  tip.style.display = 'block';
+  const x = g.x(pt.t), y = g.y(pt.p);
+  tip.style.left = Math.min(x + 14, g.w - tip.offsetWidth) + 'px';
+  tip.style.top = Math.max(0, y - 40) + 'px';
+}
+function svgPoint(e) {
+  const r = $('#curveSvg').getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+$('#curveSvg').addEventListener('pointerdown', e => {
+  const hit = e.target.closest('.pt-hit'); if (!hit || e.button !== 0) return;
+  dragging = { i: Number(hit.dataset.i) };
+  $('#curveSvg').setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+$('#curveSvg').addEventListener('pointermove', e => {
+  const g = editorGeom();
+  const curve = fanCurve(selectedFan);
+  if (!dragging) {
+    const hit = e.target.closest('.pt-hit');
+    if (hit) showCurveTip(curve.points[Number(hit.dataset.i)], g); else $('#curveTip').style.display = 'none';
+    return;
+  }
+  const { x, y } = svgPoint(e);
+  const pts = curve.points, i = dragging.i;
+  const lo = i > 0 ? pts[i - 1].t + 1 : T_MIN;
+  const hi = i < pts.length - 1 ? pts[i + 1].t - 1 : T_MAX;
+  pts[i].t = Math.round(Math.min(hi, Math.max(lo, g.t(x))));
+  pts[i].p = Math.round(Math.min(100, Math.max(0, g.p(y))));
+  if ($('#linkFans').checked) syncLinked();
+  renderCurve(); showCurveTip(pts[i], g);
+});
+function endDrag() {
+  if (!dragging) return;
+  dragging = null;
+  $('#curveTip').style.display = 'none';
+  renderCurve();
+  scheduleSave(0);
+  dirtyWhileDragging = false;
+}
+$('#curveSvg').addEventListener('pointerup', endDrag);
+$('#curveSvg').addEventListener('pointercancel', endDrag);
+$('#curveSvg').addEventListener('pointerleave', () => { if (!dragging) $('#curveTip').style.display = 'none'; });
+$('#curveSvg').addEventListener('dblclick', e => {
+  if (e.target.closest('.pt-hit')) return;
+  const g = editorGeom(); const { x, y } = svgPoint(e);
+  const t = Math.round(g.t(x)), p = Math.round(g.p(y));
+  if (t < T_MIN || t > T_MAX || p < 0 || p > 100) return;
+  for (const f of editTargets()) {
+    if (f.points.some(pt => pt.t === t)) continue;
+    f.points.push({ t, p }); f.points.sort((a, b) => a.t - b.t);
+  }
+  renderCurve(); scheduleSave(0);
+});
+$('#curveSvg').addEventListener('contextmenu', e => {
+  const hit = e.target.closest('.pt-hit'); if (!hit) return;
+  e.preventDefault();
+  const curve = fanCurve(selectedFan);
+  if (curve.points.length <= 2) return;
+  curve.points.splice(Number(hit.dataset.i), 1);
+  if ($('#linkFans').checked) syncLinked();
+  $('#curveTip').style.display = 'none';
+  renderCurve(); scheduleSave(0);
+});
+
+// ---------- history charts ----------
+function lineChart(root, series, { unit, yMin, yMax, step }) {
+  const svg = root.querySelector('svg'), tip = root.querySelector('.tip');
+  root.querySelector('.legend').innerHTML = series.map(s =>
+    `<span><span class="swatch" style="background:${s.color}"></span>${esc(s.name)}</span>`).join('');
+  const w = svg.clientWidth || 400, h = svg.clientHeight || 190;
+  const m = { l: 44, r: 54, t: 8, b: 22 };
+  const n = history.length;
+  if (n < 2) { svg.innerHTML = ''; return; }
+  const t0 = history[0].t, t1 = history.at(-1).t;
+  const x = t => m.l + (t - t0) / Math.max(1, t1 - t0) * (w - m.l - m.r);
+  const y = v => m.t + (1 - (v - yMin) / (yMax - yMin)) * (h - m.t - m.b);
+  const parts = [];
+  for (let v = yMin; v <= yMax; v += step) {
+    parts.push(`<line class="gridline" x1="${m.l}" x2="${w - m.r}" y1="${y(v)}" y2="${y(v)}"/>`);
+    parts.push(`<text x="${m.l - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`);
+  }
+  const mins = Math.round((t1 - t0) / 60000);
+  parts.push(`<text x="${m.l}" y="${h - 4}">${mins >= 1 ? `−${mins} min` : `−${Math.round((t1 - t0) / 1000)} s`}</text>`);
+  parts.push(`<text x="${w - m.r}" y="${h - 4}" text-anchor="end">now</text>`);
+  const endLabels = [];
+  for (const s of series) {
+    let d = '', pen = false;
+    for (const smp of history) {
+      const v = s.get(smp);
+      if (v == null) { pen = false; continue; }
+      d += `${pen ? 'L' : 'M'}${x(smp.t).toFixed(1)},${y(Math.min(yMax, Math.max(yMin, v))).toFixed(1)}`;
+      pen = true;
+    }
+    parts.push(`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`);
+    const last = s.get(history.at(-1));
+    if (last != null) endLabels.push({ y: y(Math.min(yMax, Math.max(yMin, last))) + 4, text: Math.round(last) });
+  }
+  // Push end labels apart so close values don't print on top of each other.
+  endLabels.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < endLabels.length; i++) endLabels[i].y = Math.max(endLabels[i].y, endLabels[i - 1].y + 13);
+  for (const l of endLabels) parts.push(`<text x="${w - m.r + 6}" y="${l.y}" style="fill:var(--text-secondary)">${l.text}</text>`);
+  parts.push(`<line class="xhair" x1="0" x2="0" y1="${m.t}" y2="${h - m.b}" stroke="var(--text-muted)" stroke-width="1" visibility="hidden"/>`);
+  parts.push(`<rect x="${m.l}" y="${m.t}" width="${w - m.l - m.r}" height="${h - m.t - m.b}" fill="transparent"/>`);
+  svg.innerHTML = parts.join('');
+  const xhair = svg.querySelector('.xhair');
+  svg.onpointermove = e => {
+    const r = svg.getBoundingClientRect(); const px = e.clientX - r.left;
+    if (px < m.l || px > w - m.r) { svg.onpointerleave(); return; }
+    const t = t0 + (px - m.l) / (w - m.l - m.r) * (t1 - t0);
+    let best = history[0];
+    for (const smp of history) if (Math.abs(smp.t - t) < Math.abs(best.t - t)) best = smp;
+    xhair.setAttribute('x1', x(best.t)); xhair.setAttribute('x2', x(best.t)); xhair.setAttribute('visibility', 'visible');
+    const time = new Date(best.t).toLocaleTimeString();
+    tip.innerHTML = `<div class="k">${time}</div>` + series.map(s =>
+      `<div><span class="swatch" style="display:inline-block;background:${s.color}"></span> ${esc(s.name)}: <b>${s.get(best) ?? '—'}</b> ${unit}</div>`).join('');
+    tip.style.display = 'block';
+    const left = x(best.t) + 12 + tip.offsetWidth > w ? x(best.t) - 12 - tip.offsetWidth : x(best.t) + 12;
+    tip.style.left = (left + 16) + 'px'; tip.style.top = '60px';
+  };
+  svg.onpointerleave = () => { xhair.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; };
+}
+function renderCharts() {
+  if (!info) return;
+  lineChart($('#tempChart'), info.sensors.map((s, i) => ({
+    name: s.name, color: sensorColor(s.id), get: smp => smp.temps[i],
+  })), { unit: '°C', yMin: 20, yMax: 100, step: 20 });
+  lineChart($('#rpmChart'), info.fans.map((f, i) => ({
+    name: f.name, color: fanColor(f.id), get: smp => smp.rpms[i],
+  })), { unit: 'RPM', yMin: 0, yMax: 7000, step: 1750 });
+}
+
+// ---------- boot ----------
+async function poll() {
+  try {
+    const s = await api('/api/state');
+    if (s) {
+      state = s;
+      if (!history.length || history.at(-1).t !== s.time) {
+        history.push({ t: s.time, temps: s.sensors.map(x => x.temp), rpms: s.fans.map(x => x.rpm), outputs: s.fans.map(x => x.output) });
+        if (history.length > 600) history.shift();
+      }
+      renderLive(); renderCharts();
+      if (!dragging) renderCurve();
+    }
+  } catch {
+    $('#connPill').className = 'pill alert';
+    $('#connPill').lastElementChild.textContent = 'app not running?';
+  }
+  setTimeout(poll, 1000);
+}
+async function boot() {
+  [info, config, history] = await Promise.all([api('/api/info'), api('/api/config'), api('/api/history')]);
+  $('#model').textContent = `${info.fans.length} fans · ${info.sensors.length} sensors`;
+  renderControls();
+  api('/api/autostart').then(r => { $('#autostart').checked = r.enabled; $('#autostartState').textContent = r.enabled ? 'enabled' : ''; });
+  poll();
+}
+let resizeTimer;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { renderCurve(); renderCharts(); }, 100); });
+boot();
+</script>
+</body>
+</html>
